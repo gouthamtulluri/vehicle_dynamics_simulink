@@ -1,0 +1,13 @@
+# Simulink cache and generated code
+slprj/
+*.slxc
+*.slx.r20*
+*.slx.autosave
+*.autosave
+*.asv
+*.m~
+*.mex*
+
+# Local OS / editor clutter
+.DS_Store
+__pycache__/
