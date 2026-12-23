@@ -6,16 +6,17 @@ run(fullfile(script_dir,'init_params.m'));
 addpath(fullfile(script_dir, '..', 'models'));
 
 out = sim('vehicle_2dof_plant.slx');
+bus_vals = out.logsout.getElement('VehStateBus').Values;
 
 %%Time-grid check
-t_sim = out.logsout.getElement('v_y').Values.Time;
+t_sim = bus_vals.v_y.Time;
 assert(length(t_sim) == length(ref.t));
 assert(max(abs(t_sim - ref.t)) < 1e-12);
 
 %%6-channel error audit
 channels = ["v_y", "r", "psi", "X", "Y", "a_y"];
 for ch = channels
-    d_sim = out.logsout.getElement(ch).Values.Data;
+    d_sim = bus_vals.(ch).Data;
     err = ref.(ch) - d_sim;
     max_abs_err = max(abs(err));
     rmse = sqrt(mean(err.^2));
@@ -27,11 +28,11 @@ for ch = channels
 end
 
 %% Parity Proof Figure
-r_sim  = out.logsout.getElement('r').Values.Data;
-ay_sim = out.logsout.getElement('a_y').Values.Data;
-vy_sim = out.logsout.getElement('v_y').Values.Data;
-X_sim  = out.logsout.getElement('X').Values.Data;
-Y_sim  = out.logsout.getElement('Y').Values.Data;
+r_sim  = bus_vals.r.Data;
+ay_sim = bus_vals.a_y.Data;
+vy_sim = bus_vals.v_y.Data;
+X_sim  = bus_vals.X.Data;
+Y_sim  = bus_vals.Y.Data;
 
 fig = figure('Color', 'w', 'Position', [100, 100, 1100, 800]);
 tl = tiledlayout(3, 2, 'TileSpacing', 'compact', 'Padding', 'compact');

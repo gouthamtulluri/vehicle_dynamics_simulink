@@ -32,3 +32,5 @@ delta_in  = [ref.t, ref.delta];              % [time, steering_rad] for From Wor
 
 fprintf('Loaded params & golden ref (%d samples, dt=%.3f s, v_x=%.1f m/s)\n', ...
     height(ref), sim_dt, v_x0);
+
+run(fullfile(script_dir,'init_buses.m'));
