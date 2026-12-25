@@ -10,23 +10,33 @@ Assumptions: constant longitudinal speed (`v_x`), no load transfer, fixed-step R
 
 ## Plant & Controller Formulation
 
-State vector $x = [v_y,\, r,\, \psi,\, X,\, Y]^T$ at constant $v_x$ with external direct yaw moment $M_z$:
+State vector $x = [v_y, r, \psi, X, Y]^T$ at constant $v_x$ with external direct yaw moment $M_z$:
 
-$$\dot{v}_y = \frac{F_{yf}\cos\delta + F_{yr}}{m} - v_x r, \qquad \dot{r} = \frac{l_f F_{yf}\cos\delta - l_r F_{yr} + M_z}{I_z}$$
+$$
+\dot{v}_y = \frac{F_{yf}\cos\delta + F_{yr}}{m} - v_x r, \qquad \dot{r} = \frac{l_f F_{yf}\cos\delta - l_r F_{yr} + M_z}{I_z}
+$$
 
 Slip angles (ISO sign convention, $\alpha > 0 \Rightarrow F_y > 0$) and Pacejka Magic Formula lateral tire forces:
 
-$$\alpha_f = \delta - \mathrm{atan2}(v_y + l_f r,\, v_x), \qquad \alpha_r = -\mathrm{atan2}(v_y - l_r r,\, v_x)$$
+$$
+\alpha_f = \delta - \mathrm{atan2}(v_y + l_f r, v_x), \qquad \alpha_r = -\mathrm{atan2}(v_y - l_r r, v_x)
+$$
 
-$$F_y(\alpha) = D \sin\left(C \arctan\left(B\alpha - E\left(B\alpha - \arctan(B\alpha)\right)\right)\right)$$
+$$
+F_y(\alpha) = D \sin\left(C \arctan\left(B\alpha - E\left(B\alpha - \arctan(B\alpha)\right)\right)\right)
+$$
 
 Friction-bounded steady-state target yaw rate ($\eta = 0.85$):
 
-$$r_{\mathrm{ref}} = \mathrm{sat}\!\left(\frac{v_x}{L + K_{us} v_x^2}\,\delta_f,\;\; \pm\,\eta\frac{\mu g}{v_x}\right), \qquad K_{us} = \frac{m(l_r C_{\alpha r} - l_f C_{\alpha f})}{L\, C_{\alpha f} C_{\alpha r}}$$
+$$
+r_{\mathrm{ref}} = \mathrm{sat}\left(\frac{v_x}{L + K_{us} v_x^2}\delta_f, \pm\eta\frac{\mu g}{v_x}\right), \qquad K_{us} = \frac{m(l_r C_{\alpha r} - l_f C_{\alpha f})}{L C_{\alpha f} C_{\alpha r}}
+$$
 
-LQR state-feedback yaw-moment command and actuator dynamics ($\tau = 0.04\text{ s}$, $\lvert M_z \rvert \le 4000\text{ Nm}$, $\lvert \dot{M}_z \rvert \le 40{,}000\text{ Nm/s}$):
+LQR state-feedback yaw-moment command and actuator dynamics ($\tau = 0.04\text{ s}$, $\lvert M_z \rvert \le 4000\text{ Nm}$, $\lvert \dot{M}_z \rvert \le 40000\text{ Nm/s}$):
 
-$$M_{z,\mathrm{cmd}} = -k_{v_y} v_y - k_r (r - r_{\mathrm{ref}}), \qquad G_{\mathrm{act}}(s) = \frac{1}{\tau s + 1}$$
+$$
+M_{z,\mathrm{cmd}} = -k_{v_y} v_y - k_r (r - r_{\mathrm{ref}}), \qquad G_{\mathrm{act}}(s) = \frac{1}{\tau s + 1}
+$$
 
 ## Model Architecture & Interface Contracts
 
@@ -56,9 +66,9 @@ Open-loop Simulink output (`models/vehicle_2dof_plant.slx`) is verified against 
 - **Speed-dependent damping:** Complex conjugate poles migrate rightward toward the imaginary axis as $v_x$ increases from `15` to `35 m/s`, dropping lateral-yaw damping ratio monotonically from $\zeta = 0.9568$ to $0.8044$.
 - **Steady-state handling:** Linearized `dcgain` points match the analytical $G_r(v_x)$ curve to $10^{-9}\text{–}10^{-8}$, confirming mild understeer ($K_{us} > 0$).
 
-## Closed-Loop LQR Design & Low-$\mu$ Verification
+## Closed-Loop LQR Design & Low-μ Verification
 
-LQR gains are computed once at nominal dry conditions (`v_x = 25 m/s`, `μ = 0.85`) using $B_{M_z} = [0,\, 1/I_z]^T$, $Q = \mathrm{diag}(10^3,\, 10^6)$, and $R = 10^{-3}$, yielding $K = [k_{v_y},\, k_r] = [147.8\text{ Nm/(m/s)},\; 22407.0\text{ Nm/(rad/s)}]$. Closed-loop linear damping at `25 m/s` increases from $\zeta = 0.886$ (open-loop) to $\zeta = 1.000$ (critically/overdamped).
+LQR gains are computed once at nominal dry conditions (`v_x = 25 m/s`, `μ = 0.85`) using $B_{M_z} = [0, 1/I_z]^T$, $Q = \mathrm{diag}(10^3, 10^6)$, and $R = 10^{-3}$, yielding $K = [k_{v_y}, k_r] = [147.8\text{ Nm/(m/s)}, 22407.0\text{ Nm/(rad/s)}]$. Closed-loop linear damping at `25 m/s` increases from $\zeta = 0.886$ (open-loop) to $\zeta = 1.000$ (critically/overdamped).
 
 Keeping controller gains fixed at dry calibration, `scripts/verify_ysc_low_mu.m` drops tire-road friction to `μ = 0.45` (recomputing Pacejka $D_f, D_r$) and runs a 6.0 s A/B FMVSS-126 Sine-with-Dwell test (`0.7 Hz`, `0.5 s` dwell, `±0.08 rad` road-wheel angle):
 
@@ -66,8 +76,8 @@ Keeping controller gains fixed at dry calibration, `scripts/verify_ysc_low_mu.m`
 |---|---|---|---|---|---|
 | Dry Ramp (`golden_ref_ramp.csv`) | `μ = 0.85`, `v_x = 25 m/s` | Open-Loop (`ysc_enable = 0`) | 0.0185 | — | 0.0 |
 | Dry Ramp (`golden_ref_ramp.csv`) | `μ = 0.85`, `v_x = 25 m/s` | Closed-Loop (`ysc_enable = 1`) | 0.0086 (-53.5%) | — | 340.6 |
-| Low-$\mu$ Sine-with-Dwell | `μ = 0.45`, `v_x = 25 m/s` | Open-Loop (`ysc_enable = 0`) | 0.3282 | 43.07 | 0.0 |
-| Low-$\mu$ Sine-with-Dwell | `μ = 0.45`, `v_x = 25 m/s` | Closed-Loop (`ysc_enable = 1`) | **0.0446 (-86.4%)** | **4.06 (-90.6%)** | **3505.5** |
+ Low-μ Sine-with-Dwell | `μ = 0.45`, `v_x = 25 m/s` | Open-Loop (`ysc_enable = 0`) | 0.3282 | 43.07 | 0.0 |
+| Low-μ Sine-with-Dwell | `μ = 0.45`, `v_x = 25 m/s` | Closed-Loop (`ysc_enable = 1`) | **0.0446 (-86.4%)** | **4.06 (-90.6%)** | **3505.5** |
 
 - **Spin-out prevention:** Under open-loop control, yaw rate stays pinned near `-0.40 rad/s` well past COS (`t = 2.43 s`) as sideslip diverges to `43.07°`. Closed-loop ESC returns yaw rate to `0 rad/s` within `~0.35 s` of COS and caps sideslip at `4.06°`.
 - **Actuator headroom:** Peak yaw moment reaches `3505.5 Nm` (~88% of the `±4000 Nm` ceiling) at the steering reversal without rail saturation and decays cleanly to `0 Nm` once straight-line stability is restored.
